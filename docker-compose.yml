@@ -1,0 +1,29 @@
+version: "3.9"
+
+# ⚠️  Docker Desktop on macOS does NOT expose the Metal GPU to containers.
+# Running via docker-compose will use CPU only.
+# For MPS (Apple Silicon GPU) acceleration, run the server natively:
+#
+#   python -m venv .venv && source .venv/bin/activate
+#   pip install -r requirements.txt
+#   PYTORCH_ENABLE_MPS_FALLBACK=1 uvicorn app.main:app --host 0.0.0.0 --port 8001
+
+services:
+  embedding-server:
+    build: .
+    container_name: embedding-server
+    ports:
+      - "8001:8001"
+    environment:
+      PYTORCH_ENABLE_MPS_FALLBACK: "1"
+      EMBED_MODEL_CACHE_DIR: /cache/models
+      # Override any setting via EMBED_* env vars, e.g.:
+      # EMBED_MAX_BATCH_SIZE: "16"
+      # EMBED_MAX_CONCURRENT: "1"
+    volumes:
+      # Persist downloaded model weights across container rebuilds
+      - model-cache:/cache/models
+    restart: unless-stopped
+
+volumes:
+  model-cache:
